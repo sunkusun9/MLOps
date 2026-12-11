@@ -1,0 +1,34 @@
+# MLOps 실습 로컬 개발 환경 (~/python312, Python 3.12)
+# 대상: data_prep/, mlapp/db/, mlapp/web/, mlapp/ml_api/, modeling/*.ipynb
+# 버전은 mlapp/*/pyproject.toml, infra/mlflow/Dockerfile 과 맞춘다.
+#   pip install -r requirements.txt
+
+# --- ML / 실험 추적 (modeling, ml_api) ---
+tensorflow[and-cuda]>=2.22   # GPU 용 CUDA 라이브러리 포함. GPU 가 없으면 CPU 로 동작 (2.21 은 GPU 미인식 버그)
+numpy
+mlflow==3.18.1          # infra/mlflow 서버와 동일 버전
+
+# --- 데이터 처리 (data_prep, db 적재, 노트북) ---
+polars
+pyarrow                 # parquet I/O
+pandas                  # 노트북 read_sql
+matplotlib              # 노트북 시각화
+
+# --- DB: PostgreSQL + pgvector ---
+psycopg[binary]==3.3.10
+psycopg-pool
+sqlalchemy==2.1.10
+
+# --- web (FastAPI) ---
+fastapi==0.167.0
+uvicorn[standard]
+pydantic>=2
+
+# --- gRPC (web <-> ml_api) ---
+grpcio==1.86.0
+protobuf>=6.31
+grpcio-tools==1.86.0    # mlapp/gen_proto.sh 의 proto 컴파일용
+
+# --- 노트북 실행 ---
+jupyterlab
+ipykernel

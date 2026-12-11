@@ -86,11 +86,27 @@ pgvector 자체엔 버전 기능이 없다. PostgreSQL 기능으로 구성한다
 - 컨테이너 기본 `/dev/shm` 64MB에서 병렬 인덱스 빌드가 `could not resize shared memory segment "/PostgreSQL.…" to 1070632704 bytes: No space left on device` 로 실패 (`maintenance_work_mem` 1GB 크기 요청).
 - `infra/compose.yaml` 에 `shm_size: 1gb`. K8s 로 옮길 때는 `/dev/shm` 에 메모리 emptyDir 마운트 필요.
 
+## 데이터 적재 실측 (2026-12-12, 32코어/31GB WSL2)
+
+`python data_prep/prepare_ratings.py` → `python mlapp/db/load_data.py base` (`~/python312`)
+
+| 단계 | 결과 | 시간 |
+|---|---|---|
+| prepare_ratings | base 2,856,024 / drift 91,047건 (`dataset.md` 확정값과 일치) | 0.5s, 메모리 1.3GB |
+| movie·genre·series·movie_genre | 60,687 / 19 / 3,255 / 127,335 (TMDB 정보 없음 785편 `useyn='N'`) | 1.9s |
+| rating | 2,856,024 | 15.7s |
+| movie_stat | 1,708,113 | 5.5s |
+| movie_content_emb | 59,902 (임베딩 없는 785편 제외) | 32.2s |
+| HNSW 인덱스 (halfvec) | | 20.3s |
+| 합계 | `recsys` 1,089MB | 76.4s, 적재 스크립트 메모리 최대 2.0GB (임베딩 pkl 1GB 로딩) |
+
 ## 리소스
 
 | 상태 | 메모리 |
 |---|---|
 | 유휴 | 62MB |
+| 기동 직후 (빈 DB) | 34MB |
+| base 적재 직후 | 637MB |
 
 ## 실증 예정
 

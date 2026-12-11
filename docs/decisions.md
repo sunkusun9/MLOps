@@ -14,6 +14,7 @@
 | D8 | 2026-12-11 | Redis 제거, 모델 제어·today 동기화는 gRPC 관리 RPC | 확정 |
 | D9 | 2026-12-11 | 후보 검색 ScaNN → pgvector. 영화 벡터 세트 = (모델, 버전, 기준일), 세트별 테이블 `item_emb_<set_id>` + 메타 `item_emb_set` | 확정 |
 | D10 | 2026-12-11 | 모델 생성·서빙 흐름: t_end 기준 마지막 1개월 test / 이전 train, train 안에서 다시 1개월 valid 로 설정 탐색 → 학습 이미지로 train 학습·test 평가 → pkl 을 넣은 Serving 이미지 → GitOps 배포 (`docs/pipeline.md`) | 확정 (세부 미결) |
+| D11 | 2026-12-12 | 학습 데이터 스냅샷 = MLflow 실험 `rcmd-data`의 데이터 전용 run에 train/test parquet artifact. 키 `(t_end, 평점 수)`, 있으면 다운로드·없으면 DB에서 생성. 학습 run은 `data_run_id`로 가리킨다 | 확정 |
 
 ## D3. PostgreSQL + pgvector
 
@@ -33,6 +34,15 @@
 - 모델마다 벡터 차원이 다르다(mean bias + rank). 버전별 파티션(같은 테이블)은 모든 버전이 같은 차원이어야 해서 모델이 섞이면 쓸 수 없다.
 - mf2_2·mf3·ns2 는 영화 벡터가 기준일(개봉 후 경과일)에 의존 → 세트 키에 기준일 포함.
 - 같은 세트가 ready 면 재사용(재기동·다른 레플리카), 생성은 advisory lock 으로 직렬화.
+
+## D11. 학습 데이터 스냅샷을 데이터 전용 run 으로
+
+- DB는 drift 적재로 바뀐다 → 쿼리 재실행으로는 "그때 학습한 데이터"를 재현할 수 없다. 한 번 뽑아 고정한다.
+- MLflow는 Experiment 단위 artifact가 없고, Dataset(`log_input`)은 메타데이터(스키마·건수·digest)만 저장한다 → 데이터 전용 run에 parquet로 둔다. 학습 run마다 복사하지 않는다.
+- 저장은 train / test 둘만. valid 는 규칙(train의 마지막 1개월)으로 다시 만든다. S1은 train만 내려받고 test는 S3 최종 평가에서만 쓴다.
+- `prev_rating`은 분할 **전에** 전체 데이터로 계산해 저장한다 (test 첫 평점의 직전 평점은 train에 있다). 결측 채우기(학습 데이터 평균)는 단계마다 학습 데이터가 다르므로 사용 시점에 한다.
+- 같은 구조가 MLflow 공식 예제 `examples/multistep_workflow`(단계별 run, 같은 파라미터면 재사용)에 있다. Airflow로 옮기면 "데이터 준비 task → 학습 task"가 된다.
+- 규모가 커지면 S3·DVC·lakeFS·레이크 스냅샷이 저장을 맡고 MLflow에는 위치만 남긴다.
 
 ## 미결 사항
 

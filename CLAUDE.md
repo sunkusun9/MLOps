@@ -35,13 +35,14 @@ MLOps를 연구하고 실험하기 위한 개인 연구 공간입니다.
 - `mlapp/`: MLOps 적용 대상 앱 (web :5001 + gRPC ml_api :50051). 실행법은 `mlapp/README.md`
 - `ref_app/`: 컨버전 원본 (Oracle/Qdrant/Redis 기반). 참고용으로만 보고 수정하지 않는다. git 제외 (자격증명 포함)
 - `modeling/`: 모델링 실험 노트북 (`01_mf_experiment.ipynb` = S1). 원본 교재 `11.Matrix Factorization2.ipynb` 는 git 제외
+  - 학습 데이터는 MLflow 실험 `rcmd-data`의 데이터 전용 run(스냅샷, `data/train.parquet`·`data/test.parquet`)에서 받는다. 키 = DB의 `(max(regtime), count(*))`, 없으면 DB에서 생성 (D11)
 - `docs/`: 결정 기록과 구성 요소별 실증 기록
 
 ## 환경 메모
 
-- WSL2, 6코어, RAM 23GB. 저장소는 `/mnt/c`(Windows FS)에 있으므로 DB·아티팩트는 Docker named volume에 둔다.
+- WSL2, 32코어, RAM 31GB, GPU RTX 4070 Laptop (2026-12-12 확인). 저장소는 WSL ext4(`/home/...`)에 있다. DB·아티팩트는 Docker named volume에 둔다.
 - 포트 5000과 `localhost:5000` registry는 다른 프로젝트가 쓰고 있다. 건드리지 않는다.
 - minikube 프로필 `k8s-ops-lab`은 다른 프로젝트 것이다. MLOps 클러스터는 별도 프로필(`mlops`)을 쓴다.
-- Python 은 소유자가 잡아 둔 `~/python312` (셸에서 활성화된 VIRTUAL_ENV, Python 3.12, TF 2.20 GPU/RTX 2060, MLflow 3.18.1)를 쓴다. 모델링·앱 모두 여기서 실행. 패키지 설치·업그레이드는 요청이 있을 때만 하고, tensorflow 버전은 건드리지 않는다.
+- Python 은 소유자가 잡아 둔 `~/python312` (셸에서 활성화된 VIRTUAL_ENV, Python 3.12, TF 2.22 GPU, MLflow 3.18.1)를 쓴다. 의존성 명세는 루트 `requirements.txt`. GPU는 시스템 CUDA 없이 `tensorflow[and-cuda]`의 pip CUDA 라이브러리로 쓴다 (TF 2.21은 GPU 미인식 버그, `docs/components/python-env.md`). 모델링·앱 모두 여기서 실행. 패키지 설치·업그레이드는 요청이 있을 때만 하고, tensorflow 버전은 건드리지 않는다.
 - `mlapp/*/pyproject.toml` 은 이미지 빌드용 의존성 명세다 (`~/.venvs/rcmd-*` uv venv 는 초기 검증에 쓴 것).
 - proto 를 바꾸면 `mlapp/gen_proto.sh`, web API 를 바꾸면 web 실행 후 `mlapp/web/client/generate.sh` 로 TS 클라이언트 재생성.

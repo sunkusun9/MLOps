@@ -38,3 +38,16 @@
 - 학습 곡선: epoch마다 `train_rmse`, `valid_rmse`를 `step=epoch`로 기록하면 UI의 Model metrics에 그래프가 그려진다. 배치 손실은 `train_loss_running`으로 100 step마다 기록.
 - 그림(`log_figure`), 표(`log_table`), pkl(`log_artifact`), 데이터셋 계보(`log_input`)를 함께 남긴다.
 - **`mlflow.data.from_pandas(source="postgres:...")` 는 실패한다**: 알려진 형식이 아닌 source 문자열은 `Could not find a source information resolver` 오류. source를 빼고, 데이터 출처는 tag로 남김. 오류가 나면 run이 FAILED로 남으므로 지워야 한다.
+
+## 데이터 스냅샷 run (2026-12-12, D11)
+
+- 실험 `rcmd-data`, run `snapshot-20230912-235849`: `data/train.parquet` 25.9MB (2,763,832건), `data/test.parquet` 1.0MB (92,192건). 태그 `data.t_end`, `data.n_ratings`로 검색.
+- 생성 7.1초(DB 조회 포함), 재사용 시 train 다운로드+읽기 0.2초. 노트북 전체 101초 (TF 2.22, RTX 4070, epoch당 약 13초).
+- 스냅샷 기반 결과가 DB 직접 조회 결과와 같다 (valid_train/valid digest `ad87e299`/`f027b49a` 동일, epoch별 RMSE 동일).
+
+발견 사항 (교안 반영 후보)
+
+1. **Experiment 단위 artifact는 없다.** artifact는 run에 속한다 → 공유 데이터는 데이터 전용 run에 둔다.
+2. **`log_input` 의 Dataset은 데이터를 저장하지 않는다.** source를 안 주면 source는 `code`(노트북 이름)뿐이라 나중에 데이터를 다시 받을 수 없다.
+3. **Dataset source로 `mlflow-artifacts:/…`, `runs:/…` URI 를 쓸 수 없다** (`Could not find a source information resolver`). 서버의 artifact 다운로드 URL을 `HTTPDatasetSource`로 넘긴다: `{tracking_uri}/api/2.0/mlflow-artifacts/artifacts/<exp>/<run>/artifacts/<path>`. URL에 서버 주소가 박히므로 주소가 바뀌면 깨진다 → 학습 run에 `data_run_id` 태그를 함께 남긴다.
+4. **Dataset은 `(experiment_id, name, digest)` 가 기본키라 같은 데이터는 한 번만 저장되고, run마다 `inputs` 연결 행만 늘어난다.** 대신 **처음 기록한 source가 고정**된다: 같은 데이터를 다른 source로 다시 기록해도 source는 바뀌지 않는다. (이 환경의 `rcmd-mf` valid_train/valid 는 이전 run이 먼저 기록해서 source가 `code`로 남아 있다.)
