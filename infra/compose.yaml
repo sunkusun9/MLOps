@@ -1,0 +1,49 @@
+# MLOps 실증 기반 서비스: Data Store(PostgreSQL + pgvector) + MLflow
+# 사용: cd infra && cp .env.example .env && docker compose up -d
+name: mlops
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    # 병렬 인덱스 빌드(HNSW 등)는 maintenance_work_mem 크기의 공유메모리를 /dev/shm 에 잡는다.
+    # Docker 기본 64MB면 "could not resize shared memory segment ... No space left on device"
+    shm_size: 1gb
+    environment:
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: recsys            # Data Store (추천 데이터 + 임베딩)
+    ports:
+      - "${PG_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER} -d recsys"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mlflow:
+    build: ./mlflow
+    image: mlops/mlflow:3.18.1
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # GenAI 평가용 백그라운드 job(huey 컨슈머 다수, ~2GB)을 끔. 전통 ML 추적·레지스트리에는 불필요
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    command: >
+      mlflow server
+      --host 0.0.0.0 --port 5000
+      --workers 2
+      --backend-store-uri postgresql://${PG_USER}:${PG_PASSWORD}@postgres:5432/mlflow
+      --artifacts-destination /mlartifacts
+      --serve-artifacts
+    ports:
+      - "${MLFLOW_PORT:-5050}:5000"
+    volumes:
+      - mlartifacts:/mlartifacts
+
+volumes:
+  pgdata:
+  mlartifacts:

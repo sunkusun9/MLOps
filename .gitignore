@@ -1,0 +1,14 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+mlruns/
+mlartifacts/
+.ipynb_checkpoints/
+data/
+node_modules/
+mlapp/web/RcmdMovie/dist/
+mlapp/web/client/ts/dist/
+# 로컬 참고 자료 (공개 저장소에 올리지 않음)
+ref_app/
+modeling/11.Matrix Factorization2.ipynb

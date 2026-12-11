@@ -1,0 +1,16 @@
+[project]
+name = "rcmd-ml-api"
+version = "0.1.0"
+description = "RcmdMovie gRPC ML service (TensorFlow + pgvector)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "grpcio==1.86.0",
+    "protobuf>=6.31",
+    "tensorflow==2.22.0",   # CPU. GPU 는 tensorflow[and-cuda]
+    "numpy",
+    "psycopg[binary]==3.3.10",
+    "psycopg-pool",
+]
+
+[tool.uv]
+package = false

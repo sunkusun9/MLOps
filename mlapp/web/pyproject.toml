@@ -1,0 +1,17 @@
+[project]
+name = "rcmd-web"
+version = "0.1.0"
+description = "RcmdMovie web (FastAPI + React), PostgreSQL/pgvector, gRPC ml_api client"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.167.0",
+    "uvicorn[standard]",
+    "pydantic>=2",
+    "sqlalchemy==2.1.10",
+    "psycopg[binary]==3.3.10",
+    "grpcio==1.86.0",
+    "protobuf>=6.31",
+]
+
+[tool.uv]
+package = false
