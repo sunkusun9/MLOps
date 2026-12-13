@@ -32,7 +32,7 @@
 
 - Model Registry alias(`@champion`) 기반 등록·조회
 
-## S1 실험 기록 (2026-12-11, `modeling/01_mf_experiment.ipynb`)
+## S1 실험 기록 (2026-12-11, `modeling/01_mf_experiment.ipynb` → 2026-12-12 `01_create_dataset` + `02_mf_experiment`로 분리)
 
 - 실험 `rcmd-mf`, run `mf-r32-e5` (ba5212bdb962…). `~/python312` (TF 2.20 GPU, RTX 2060): epoch당 학습 약 30초, 노트북 전체 3분 20초.
 - 학습 곡선: epoch마다 `train_rmse`, `valid_rmse`를 `step=epoch`로 기록하면 UI의 Model metrics에 그래프가 그려진다. 배치 손실은 `train_loss_running`으로 100 step마다 기록.

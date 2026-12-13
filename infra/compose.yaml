@@ -1,4 +1,4 @@
-# MLOps 실증 기반 서비스: Data Store(PostgreSQL + pgvector) + MLflow
+# MLOps 실증 기반 서비스: Data Store(PostgreSQL + pgvector) + MLflow + Gitea
 # 사용: cd infra && cp .env.example .env && docker compose up -d
 name: mlops
 
@@ -44,6 +44,37 @@ services:
     volumes:
       - mlartifacts:/mlartifacts
 
+  gitea:
+    image: gitea/gitea:28.4.0
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      USER_UID: 1000
+      USER_GID: 1000
+      # app.ini 를 환경변수로 지정: GITEA__<섹션>__<키>
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: postgres:5432
+      GITEA__database__NAME: gitea
+      GITEA__database__USER: ${PG_USER}
+      GITEA__database__PASSWD: ${PG_PASSWORD}
+      GITEA__server__DOMAIN: localhost
+      GITEA__server__ROOT_URL: http://localhost:${GITEA_HTTP_PORT:-3000}/
+      GITEA__server__SSH_DOMAIN: localhost
+      GITEA__server__SSH_PORT: ${GITEA_SSH_PORT:-2222}   # clone URL 에 표시할 호스트 포트
+      GITEA__server__SSH_LISTEN_PORT: 22                 # 컨테이너 안 sshd 포트
+      # 설치 마법사를 건너뛴다. 관리자는 CLI 로 만든다 (docs/components/gitea.md)
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      # Gitea Actions (CI 일차에서 사용). 28.x 기본값은 켜짐
+      GITEA__actions__ENABLED: "true"
+    ports:
+      - "${GITEA_HTTP_PORT:-3000}:3000"
+      - "${GITEA_SSH_PORT:-2222}:22"
+    volumes:
+      - giteadata:/data
+
 volumes:
   pgdata:
   mlartifacts:
+  giteadata:

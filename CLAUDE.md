@@ -30,17 +30,20 @@ MLOps를 연구하고 실험하기 위한 개인 연구 공간입니다.
 
 ## 저장소 구조
 
-- `infra/compose.yaml`: 기반 서비스 (postgres `:5432`, mlflow `:5050`). `cd infra && cp .env.example .env && docker compose up -d`
+- `infra/compose.yaml`: 기반 서비스 (postgres `:5432`, mlflow `:5050`, gitea `:3000` / ssh `:2222`). `cd infra && cp .env.example .env && docker compose up -d`
 - `data/`: MovieLens 32M 원본·TMDB pkl (git 제외). `data_prep/prepare_ratings.py` → `data/prepared/` (base / drift)
 - `mlapp/`: MLOps 적용 대상 앱 (web :5001 + gRPC ml_api :50051). 실행법은 `mlapp/README.md`
 - `ref_app/`: 컨버전 원본 (Oracle/Qdrant/Redis 기반). 참고용으로만 보고 수정하지 않는다. git 제외 (자격증명 포함)
-- `modeling/`: 모델링 실험 노트북 (`01_mf_experiment.ipynb` = S1). 원본 교재 `11.Matrix Factorization2.ipynb` 는 git 제외
-  - 학습 데이터는 MLflow 실험 `rcmd-data`의 데이터 전용 run(스냅샷, `data/train.parquet`·`data/test.parquet`)에서 받는다. 키 = DB의 `(max(regtime), count(*))`, 없으면 DB에서 생성 (D11)
+- `modeling/`: 모델링 노트북. `01_create_dataset.ipynb` = 학습 데이터 스냅샷 생성(DB 접속), `02_mf_experiment.ipynb` = S1 실험(DB 접속 없음, 최근 스냅샷 사용). 원본 교재 `11.Matrix Factorization2.ipynb` 는 git 제외
+  - 학습 데이터는 MLflow 실험 `rcmd-data`의 데이터 전용 run(스냅샷, `data/train.parquet`·`data/test.parquet`)에서 받는다. 키 = DB의 `(max(regtime), count(*))`, 생성은 `01_create_dataset` 만 한다 (D11)
 - `docs/`: 결정 기록과 구성 요소별 실증 기록
+- `recommender/`: 수업 실습 저장소. Gitea `mlops/recommender`(http://localhost:3000/mlops/recommender.git)의 클론으로 **별도 git 저장소**다 (이 저장소에서는 git 제외). 커밋·푸시는 그 안에서 한다. 구성: `model/`(학습·서빙 공유 모델 패키지, 노트북도 import) / `ml_train/` / `ml_serving/`
+- `recommender_src/`: 실습 저장소 `recommender/` 소스의 사본 (이 저장소에서 추적하는 기록용)
 
 ## 환경 메모
 
 - WSL2, 32코어, RAM 31GB, GPU RTX 4070 Laptop (2026-12-12 확인). 저장소는 WSL ext4(`/home/...`)에 있다. DB·아티팩트는 Docker named volume에 둔다.
+- Gitea 관리자 `mlops`(비밀번호는 `docs/components/gitea.md`). 관리 CLI는 `docker compose exec -u git gitea gitea ...`.
 - 포트 5000과 `localhost:5000` registry는 다른 프로젝트가 쓰고 있다. 건드리지 않는다.
 - minikube 프로필 `k8s-ops-lab`은 다른 프로젝트 것이다. MLOps 클러스터는 별도 프로필(`mlops`)을 쓴다.
 - Python 은 소유자가 잡아 둔 `~/python312` (셸에서 활성화된 VIRTUAL_ENV, Python 3.12, TF 2.22 GPU, MLflow 3.18.1)를 쓴다. 의존성 명세는 루트 `requirements.txt`. GPU는 시스템 CUDA 없이 `tensorflow[and-cuda]`의 pip CUDA 라이브러리로 쓴다 (TF 2.21은 GPU 미인식 버그, `docs/components/python-env.md`). 모델링·앱 모두 여기서 실행. 패키지 설치·업그레이드는 요청이 있을 때만 하고, tensorflow 버전은 건드리지 않는다.

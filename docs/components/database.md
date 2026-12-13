@@ -12,6 +12,7 @@ Data Store(추천 데이터·임베딩)와 MLflow backend store를 겸하는 Pos
 |---|---|
 | `recsys` | Data Store: 앱(mlapp) 스키마 `mlapp/db/schema.sql` — movie·genre·series·movie_genre·mv_user·rating·movie_stat, 콘텐츠 임베딩 `movie_content_emb`, 모델 영화 벡터 세트 `item_emb_set` + `item_emb_<set_id>` |
 | `mlflow` | MLflow backend store (→ [mlflow.md](mlflow.md)) |
+| `gitea` | Gitea 메타데이터 (→ [gitea.md](gitea.md)) |
 
 ## pgvector
 

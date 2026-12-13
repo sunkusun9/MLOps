@@ -9,6 +9,8 @@ data/
 node_modules/
 mlapp/web/RcmdMovie/dist/
 mlapp/web/client/ts/dist/
+# 수업 실습 저장소 (Gitea mlops/recommender 의 클론, 별도 git 저장소)
+recommender/
 # 로컬 참고 자료 (공개 저장소에 올리지 않음)
 ref_app/
 modeling/11.Matrix Factorization2.ipynb
