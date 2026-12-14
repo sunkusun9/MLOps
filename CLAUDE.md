@@ -42,7 +42,7 @@ MLOps를 연구하고 실험하기 위한 개인 연구 공간입니다.
 
 ## 환경 메모
 
-- WSL2, 32코어, RAM 31GB, GPU RTX 4070 Laptop (2026-12-12 확인). 저장소는 WSL ext4(`/home/...`)에 있다. DB·아티팩트는 Docker named volume에 둔다.
+- 여러 PC(WSL2)에서 작업하며, 모두 NVIDIA GPU 장비다. 사양·저장소 경로는 PC마다 다르므로 여기 고정하지 않는다 (리소스 측정 시 그 PC의 사양을 함께 기록). DB·아티팩트는 Docker named volume에 둔다.
 - Gitea 관리자 `mlops`(비밀번호는 `docs/components/gitea.md`). 관리 CLI는 `docker compose exec -u git gitea gitea ...`.
 - 포트 5000과 `localhost:5000` registry는 다른 프로젝트가 쓰고 있다. 건드리지 않는다.
 - minikube 프로필 `k8s-ops-lab`은 다른 프로젝트 것이다. MLOps 클러스터는 별도 프로필(`mlops`)을 쓴다.
